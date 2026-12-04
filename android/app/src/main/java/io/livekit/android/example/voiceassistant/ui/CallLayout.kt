@@ -5,13 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,7 +32,9 @@ import androidx.compose.ui.unit.sp
  * The band: the build's title over a line, with the time left of the lab's limit at its right end during a lab run
  * ([remaining]); under it three equal columns: the step list, all steps in view on one line each; a square in the
  * middle that holds the agent's [picture] (Pictures.kt) while it shows one and is empty otherwise; and a square at
- * the right edge with what the camera sees ([preview], CameraPreview), always. Under the band, centred, the agent's
+ * the right edge with what the camera sees ([preview], CameraPreview), always. A launch that moves the eyes' pictures
+ * toward the nose (EyeShift) leaves each eye narrower; the step list then keeps its width and the two squares get
+ * smaller. Under the band, centred, the agent's
  * hint line when it has published one (`rayneo.hint`, AgentHint), green in a green frame, which the games of the user
  * study use to say what to do in a round (gpt/place.py). Along the bottom edge, in the middle, the five dots that move
  * with the conversation (AgentDots), and above them a line saying what to do when the connection or the agent is lost
@@ -75,7 +78,12 @@ fun CallLayout(
         Connecting(modifier)
         return
     }
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        // On the whole eye the band's three columns are equal. When a launch's EyeShift narrows the eye, the step list
+        // keeps its width, which its longest names need at a size that is already the smallest the glasses show
+        // legibly, and the two squares share what is left and shrink with it.
+        val side = (maxWidth - STEPS_WIDTH) / 2
+        val square = minOf(SQUARE, side - GAP)
         Column(modifier = Modifier.fillMaxWidth()) {
             if (progress.title.isNotEmpty() || remaining != null) {
                 // The build's title and, at the right end, the time left of the lab's limit (VoiceAssistantScreen).
@@ -87,30 +95,37 @@ fun CallLayout(
                 }
                 Hairline(Modifier.fillMaxWidth().height(1.dp))
             }
-            // Three equal columns: the steps at the left; the agent's picture in the middle, when it has sent one, in a
+            // Three columns: the steps at the left; the agent's picture in the middle, when it has sent one, in a
             // square centred in its column; the camera's view at the right, always, in a square at the eye's edge.
-            Row(modifier = Modifier.fillMaxWidth().padding(top = GAP).height(SQUARE)) {
-                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            // The band is as tall as its squares, or as the step list where that is taller, so under smaller squares
+            // the hint line moves up.
+            Row(modifier = Modifier.fillMaxWidth().padding(top = GAP).heightIn(min = square)) {
+                Column(modifier = Modifier.weight(STEPS_WIDTH.value)) {
                     StepsHeading(progress = progress)
                     BuildSteps(progress = progress, modifier = Modifier.padding(top = 4.dp))
                 }
-                Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.weight(side.value).align(Alignment.CenterVertically), contentAlignment = Alignment.Center) {
                     if (picture != Picture.None) {
-                        Box(modifier = Modifier.size(SQUARE).border(1.dp, OUTLINE)) {
+                        Box(modifier = Modifier.size(square).border(1.dp, OUTLINE)) {
                             PictureArea(picture = picture, modifier = Modifier.fillMaxSize())
                         }
                     }
                 }
-                Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterEnd) {
-                    Box(modifier = Modifier.size(SQUARE).border(1.dp, OUTLINE)) {
+                Box(modifier = Modifier.weight(side.value).align(Alignment.CenterVertically), contentAlignment = Alignment.CenterEnd) {
+                    Box(modifier = Modifier.size(square).border(1.dp, OUTLINE)) {
                         preview(Modifier.fillMaxSize())
                     }
                 }
             }
-            // The phase's words above the dots take the eye when the connection or the agent is lost; the hint yields to them.
+            // The phase's words above the dots take the eye when the connection or the agent is lost; the hint yields to
+            // them. A narrowed eye holds fewer of the hint's words on a line, and its shorter band leaves room for more
+            // lines above the dots.
             Box(modifier = Modifier.fillMaxWidth().padding(start = HINT_INSET, end = HINT_INSET, top = GAP),
                 contentAlignment = Alignment.Center) {
-                AgentHint(text = if (phase.hint == null) progress.hint else "")
+                AgentHint(
+                    text = if (phase.hint == null) progress.hint else "",
+                    maxLines = if (square < SQUARE) HINT_LINES_NARROWED else HINT_LINES,
+                )
             }
         }
         Column(modifier = Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -178,9 +193,12 @@ private fun PictureArea(picture: Picture, modifier: Modifier = Modifier) {
     }
 }
 
-/** Side of the two squares in the band, the picture's and the camera's, and so the band's height under the title; each
- * of the band's three columns is about 213 dp wide, so the step list has that much for a name. */
+/** Side of the two squares in the band, the picture's and the camera's, on the whole eye, where it is also the band's
+ * height under the title; a launch's EyeShift narrows the eye and the squares with it (121 dp at a shift of 80). */
 private val SQUARE = 180.dp
+
+/** The step list's column: a third of the whole eye's 640 dp, at any shift, so the list has that much for a name. */
+private val STEPS_WIDTH = (640f / 3).dp
 
 /** The space between the title's line and the band, and between the step list and the square. */
 val GAP = 12.dp

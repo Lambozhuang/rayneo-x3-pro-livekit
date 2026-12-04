@@ -109,9 +109,13 @@ fun PhaseHint(phase: Phase, modifier: Modifier = Modifier) {
  * band's square, so the line sits where their eyes go next. It was above the dots at 20 sp in grey until 2026-11-08,
  * when the first home run of game B showed it was missed there. Nothing when the agent has published no hint, and
  * nothing while the phase has words of its own (CallLayout), since those sit just below and matter more.
+ *
+ * On an eye that a launch's EyeShift has narrowed a line holds fewer characters, about 40 at a shift of 90, where the
+ * longest hint of the user study, game A's of 138 characters, takes four lines; there the hint may take
+ * [HINT_LINES_NARROWED] lines, which the shorter band leaves room for above the dots (CallLayout).
  */
 @Composable
-fun AgentHint(text: String, modifier: Modifier = Modifier) {
+fun AgentHint(text: String, modifier: Modifier = Modifier, maxLines: Int = HINT_LINES) {
     if (text.isEmpty()) return
     Text(
         text = text,
@@ -119,12 +123,18 @@ fun AgentHint(text: String, modifier: Modifier = Modifier) {
         fontSize = 22.sp,
         lineHeight = 28.sp,
         fontWeight = FontWeight.Medium,
-        maxLines = 3,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
         modifier = modifier.border(2.dp, HINT_GREEN, RoundedCornerShape(8.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
     )
 }
+
+/** The most lines the hint takes on the whole eye, where a fourth would reach the dots. */
+const val HINT_LINES = 3
+
+/** The most lines the hint takes on an eye narrowed by a launch's EyeShift (CallLayout). */
+const val HINT_LINES_NARROWED = 5
 
 /** The hint's green, text and frame: a different green from the dots' "yes" flash, so the two do not read as one. */
 private val HINT_GREEN = Color(0xFF66E07A)

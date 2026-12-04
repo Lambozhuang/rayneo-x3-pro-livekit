@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import io.livekit.android.example.voiceassistant.EyeShift
+import kotlin.math.abs
 
 /**
  * Draws [content] once for each eye.
@@ -60,13 +63,18 @@ fun Eyes(content: @Composable () -> Unit) {
     ) {
         // weight rather than a hardcoded 640.dp, so this still splits evenly if
         // a future device reports a different width.
-        repeat(2) {
+        repeat(2) { eye ->
+            // A launch's EyeShift moves the left eye's picture right and the right eye's left, which brings the screen
+            // nearer. The picture is first narrowed by the shift on both sides, so the moved picture ends at its
+            // panel's edge and both eyes see all of it. Without the launch parameter the shift is 0 and nothing moves.
+            val shift = EyeShift.px.dp * (if (eye == 0) 1 else -1)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(vertical = EYE_MARGIN)
+                    .padding(vertical = EYE_MARGIN, horizontal = abs(EyeShift.px).dp)
+                    .offset(x = shift)
             ) {
                 content()
             }

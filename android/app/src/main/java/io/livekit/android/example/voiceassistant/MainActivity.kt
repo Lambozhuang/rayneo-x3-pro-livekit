@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
         Recording.applyIntent(intent)
         Exposure.applyIntent(intent)
         Uplink.applyIntent(intent)
+        EyeShift.applyIntent(intent)
         // The camera opens through CameraX from here on, so the compensation can be set on it; before any track.
         Exposure.install(this)
 

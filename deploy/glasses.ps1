@@ -21,6 +21,10 @@
 #   .\deploy\glasses.ps1 -Mock                    open the app on the mock call screen (MockScreen.kt): the gate at
 #                                                 step 2 playing a scene of the call's states on a loop, no server
 #                                                 needed; double tap leaves
+#   .\deploy\glasses.ps1 -EyeShift 80             move each eye's picture 80 px toward the nose for this launch, which
+#                                                 brings the screen nearer to the wearer (EyeShift.kt); it goes with
+#                                                 any of the launches above; a negative number moves the screen away,
+#                                                 nothing moves without it, and the call's layout was looked at up to 90
 #   .\deploy\glasses.ps1 -Exposure -4             set the camera's exposure compensation for this launch's calls, in
 #                                                 sixths of an EV, -12..12 (Exposure.kt); a launch without it uses -2,
 #                                                 the lab's value since 2026-11-04 (-6 read a yellow brick as orange);
@@ -49,6 +53,7 @@ param(
     [int]$MaxKbps = 0,            # cap the camera track's bitrate in kbit/s; 0 = the app's 4000 (Uplink.kt)
     [switch]$Record,              # record every call of this launch: camera as the call sees it, mic, agent voice
     [switch]$Mock,                # open on the mock call screen, a scripted scene, instead of the build picker
+    [int]$EyeShift = 0,           # move each eye's picture this many px toward the nose, -160..160; 0 = as shown (EyeShift.kt)
     [string]$MockLab,             # open on the lab screen in this stage with no console: waiting, after, problem (Lab.mock)
     [int]$Exposure = -2,          # exposure compensation index for the calls, -12..12; the lab's -2 unless given
     [switch]$ExposureSweep,       # record the desk at several compensations, pull the recording, then leave
@@ -147,6 +152,8 @@ if ($Game) {
     $extras += @("-e", "game", $Game.ToUpper())
 }
 if ($MaxKbps) { $extras += @("--ei", "max_kbps", $MaxKbps) }
+if ($EyeShift -lt -160 -or $EyeShift -gt 160) { throw "-EyeShift takes -160..160 (px each eye's picture moves toward the nose)" }
+if ($EyeShift) { $extras += @("--ei", "eye_shift", $EyeShift) }
 if ($Start) {
     if (-not $Task) { throw "-Start needs -Task <build>" }
     if ($Lab) { throw "-Start is for the warm-up without a console; leave it out with -Lab" }
@@ -156,8 +163,8 @@ if ($MockLab) { $extras += @("--es", "lab_mock", $MockLab) }
 if ($Record) { $extras += @("--ez", "record", "true") }
 if ($Exposure -lt -12 -or $Exposure -gt 12) { throw "-Exposure takes -12..12 (sixths of an EV)" }
 $extras += @("--ei", "exposure", $Exposure)
-if ($Mock -or $ExposureSweep -or $MockLab -or $Lab -or $MaxKbps -or $Game -or $Start) {
-    # The start screen is chosen in onCreate, so a running instance has to go first; the bitrate cap and the game are read there too.
+if ($Mock -or $ExposureSweep -or $MockLab -or $Lab -or $MaxKbps -or $EyeShift -or $Game -or $Start) {
+    # The start screen is chosen in onCreate, so a running instance has to go first; the bitrate cap, the eye shift and the game are read there too.
     & adb shell am force-stop $Pkg
 }
 if ($Mock) { $extras += @("--ez", "mock", "true") }
@@ -167,7 +174,7 @@ if ($ExposureSweep) {
     $extras += @("--ez", "exposure_sweep", "true")
 }
 & adb shell am start -n $Activity @extras | Select-Object -Last 1
-Write-Host "launched -> $(if ($Mock) { 'mock call screen' } elseif ($ExposureSweep) { 'exposure sweep' } elseif ($Start) { "the call with $Task" } else { $Endpoint })$(if ($Lab) { ", console $Lab" })$(if ($Game) { ", game $($Game.ToUpper())" })$(if ($Record) { ', recording' })$(if ($MaxKbps) { ", $MaxKbps kbit/s" }), exposure $Exposure"
+Write-Host "launched -> $(if ($Mock) { 'mock call screen' } elseif ($ExposureSweep) { 'exposure sweep' } elseif ($Start) { "the call with $Task" } else { $Endpoint })$(if ($Lab) { ", console $Lab" })$(if ($Game) { ", game $($Game.ToUpper())" })$(if ($Record) { ', recording' })$(if ($MaxKbps) { ", $MaxKbps kbit/s" })$(if ($EyeShift) { ", each eye's picture moved $EyeShift px" }), exposure $Exposure"
 
 if ($ExposureSweep) {
     # The app writes exposure/done when the recording is closed; the sweep holds each of four compensations 5 s.
