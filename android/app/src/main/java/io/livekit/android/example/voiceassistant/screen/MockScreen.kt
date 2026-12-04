@@ -28,8 +28,8 @@ object MockRoute
  * plays one scene of a build on a loop, SCENE_S seconds long: the gate (backend/agent/guides/gate/task.toml) at step 2,
  * the wearer asks and the agent answers, a wrong brick is picked up and flashed red, the right one green, the brick
  * goes down and the brain looks, the step moves to 3 and the picture of step 3 (the gate's step-3.png, copied into the
- * app's resources for this screen only) comes and goes, then the connection drops and comes back; game B's three hint
- * lines show in turn under the band, though the scene is a build's. The voices are a
+ * app's resources for this screen only) comes and goes, then the connection drops and comes back; three hint lines of
+ * the user study's games show in turn under the band, though the scene is a build's. The voices are a
  * made-up loudness curve. The camera's square stays empty, there being no camera. `glasses.ps1 -Mock` opens the app on
  * it; a double tap leaves.
  */
@@ -97,11 +97,14 @@ private class Scene {
         41f to Phase.READY,
     )
     private val flashes = listOf(11.5f to false, 15.5f to true)
-    // Game B's three hints in turn (gpt/place.py), the longest first, to look at the hint line's size and wrapping.
+    // The user study's hints in turn, the longest first, to look at the hint line's size and wrapping: game A's while
+    // the bricks are picked and game B's for a batch, then game A's for the last question (HINT_PICK and HINT_ASK in
+    // gpt/pick.py, HINT_BATCH in gpt/report.py).
     private val hints = listOf(
-        0f to "Round 3 of 6. Put the red brick one column to the right of the target. Hand away.",
-        STEP_AT to "Now put it on the target. Hand away.",
-        PICTURE_TO to "Lift the brick.",
+        0f to "Listen for the colour, pick up that brick and hold it over the table where the camera can see it. " +
+            "Put it back once the agent has answered.",
+        STEP_AT to "Place these bricks, then ask the agent what it sees. When it has answered, say next.",
+        PICTURE_TO to "Now ask the agent what colour the first brick you picked was.",
     )
 
     fun phase(t: Float): Phase = segments.last { it.first <= t }.second
